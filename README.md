@@ -14,3 +14,10 @@ Docker publica `paugonzr/aguafix-iii-front:latest`. El workflow se ejecuta en ca
 Las credenciales introducidas se mandan a la API; no se guardan las contraseñas. La sesión JWT se conserva en sessionStorage de la pestaña. Para uso público real agrega HTTPS antes de recibir contraseñas reales; HTTP se conserva porque la consigna lo permite.
 
 El Nginx de este repo requiere un contenedor `api` en la misma red Docker; el Compose se crea desde el repo Terraform. Sirve el front bajo `/app/` y mantiene disponibles los endpoints originales de la API en la raíz.
+
+## Publicación verificada
+
+Front: http://pgrpetradarapi.ddns.net/app/
+API: http://pgrpetradarapi.ddns.net/
+
+La infraestructura se administra desde https://github.com/81678pau/AguaFixIII-Infra81678.
