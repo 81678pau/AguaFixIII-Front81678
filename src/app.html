@@ -1,0 +1,52 @@
+<header class="topbar">
+  <a class="brand" href="/app/" aria-label="AguaFix, inicio"><span class="brand-icon">≈</span> Agua<span>Fix</span></a>
+  <span class="municipal">SERVICIO CIUDADANO · AGUA</span>
+  @if (user(); as account) { <div class="account"><span>{{ account.name }}</span><button class="text-button" (click)="logout()">Cerrar sesión</button></div> }
+</header>
+@if (!user()) {
+  <main class="auth-layout">
+    <section class="welcome"><span class="eyebrow">CUIDEMOS CADA GOTA</span><h1>Una fuga menos.<br>Una ciudad mejor.</h1><p>Reporta fugas de agua en tu comunidad y ayuda a la cuadrilla a encontrarlas.</p><div class="water-art" aria-hidden="true"><span class="drop"></span><i></i><b></b></div><div class="welcome-footer"><strong>Tu reporte hace la diferencia.</strong><span>Una foto y una dirección son el primer paso.</span></div></section>
+    <section class="auth-card"><span class="eyebrow">BIENVENIDO A AGUAFIX</span><h2>{{ register() ? 'Crea tu cuenta' : 'Inicia sesión' }}</h2><p class="muted">{{ register() ? 'Súmate al cuidado del agua de tu comunidad.' : 'Consulta los reportes y registra una nueva fuga.' }}</p>
+      <form #authForm="ngForm" (ngSubmit)="authenticate()">
+        @if (register()) { <label>Nombre completo<input name="name" [(ngModel)]="name" required maxlength="100" autocomplete="name" placeholder="Tu nombre" /></label> }
+        <label>Correo electrónico<input name="email" [(ngModel)]="email" type="email" required email maxlength="254" autocomplete="email" placeholder="nombre@correo.com" /></label>
+        <label>Contraseña<input name="password" [(ngModel)]="password" type="password" required [minlength]="register() ? 12 : 1" maxlength="72" [autocomplete]="register() ? 'new-password' : 'current-password'" placeholder="Tu contraseña" /></label>
+        @if (register()) { <p class="field-hint">Usa al menos 12 caracteres y un máximo de 72 bytes.</p><label class="checkbox"><input type="checkbox" name="notifications" [(ngModel)]="notifications" /> Deseo recibir notificaciones de AguaFix</label> }
+        @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+        <button class="button primary full" type="submit" [disabled]="authForm.invalid || busy()">{{ busy() ? 'Un momento…' : register() ? 'Crear cuenta' : 'Entrar a AguaFix' }}</button>
+      </form>
+      <p class="auth-switch">{{ register() ? '¿Ya tienes cuenta?' : '¿Es tu primera visita?' }} <button class="text-button" (click)="register.set(!register()); error.set('')">{{ register() ? 'Inicia sesión' : 'Regístrate' }}</button></p>
+    </section>
+  </main>
+} @else {
+  <main class="dashboard">
+    <div class="page-heading"><div><span class="eyebrow">JUNTOS CUIDAMOS EL AGUA</span><h1>Reportes de la comunidad</h1><p class="muted">Un espacio para hacer visibles las fugas y atender lo que importa.</p></div><button class="button primary" (click)="creating.set(true); error.set('')">＋ Reportar una fuga</button></div>
+    <div class="summary"><div><span>Reportes registrados</span><strong>{{ reports().length }}</strong></div><div><span>Pendientes de atención</span><strong>{{ openCount() }}</strong></div><p>Cada reporte incluye una foto para ayudar a localizar el problema.</p></div>
+    <nav class="tabs" aria-label="Secciones"><button [class.active]="view() === 'reports'" (click)="view.set('reports')">Fugas reportadas</button><button [class.active]="view() === 'community'" (click)="showCommunity()">Comunidad</button></nav>
+    @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
+    @if (error() && !creating()) { <div class="notice error" role="alert">{{ error() }} <button class="text-button" (click)="view() === 'reports' ? load() : showCommunity()">Reintentar</button></div> }
+    @if (view() === 'reports') {
+      <div class="toolbar"><label class="search"><span class="sr-only">Buscar reportes</span><input type="search" placeholder="Buscar por dirección o descripción" [ngModel]="query()" (ngModelChange)="query.set($event)" /></label><label class="filter">Severidad<select [ngModel]="severity()" (ngModelChange)="severity.set($event)"><option value="all">Todas</option><option value="high">Alta</option><option value="medium">Media</option><option value="low">Baja</option></select></label><button class="text-button" (click)="load()" [disabled]="loading()">Actualizar</button></div>
+      @if (loading()) { <p class="empty" role="status">Cargando reportes…</p> } @else {
+        <div class="report-grid">@for (report of filtered(); track report.id) {
+          <article class="report-card"><div class="photo">@if (report.photoUrl) { <img [src]="report.photoUrl" [alt]="'Fuga en ' + report.address" loading="lazy" /> } @else { <span>Sin fotografía</span> }<span class="severity" [class.high]="report.severity === 'high'" [class.low]="report.severity === 'low'">Severidad {{ label(report.severity).toLowerCase() }}</span></div><div class="report-body"><div class="report-meta"><span>REPORTE #{{ report.id }}</span><time>{{ report.createdAt | date:'dd/MM/yyyy' }}</time></div><h2>{{ report.address }}</h2><p class="description">{{ report.description }}</p><div class="report-footer"><span class="status" [class.resolved]="report.isResolved">{{ report.isResolved ? 'Resuelto' : 'Pendiente' }}</span><a [href]="'tel:' + report.reporterPhone">{{ report.reporterPhone }}</a></div>@if (report.repairPhotoUrl) { <details><summary>Ver foto de reparación</summary><img [src]="report.repairPhotoUrl" alt="Reparación de la fuga" loading="lazy" /></details> }</div></article>
+        } @empty { <section class="empty"><span class="empty-icon">≈</span><h2>{{ reports().length ? 'No hay coincidencias' : 'El primer reporte empieza contigo' }}</h2><p>{{ reports().length ? 'Prueba otra dirección o severidad.' : 'Si viste una fuga, compártela con una foto y su ubicación.' }}</p></section> }</div>
+      }
+    } @else {
+      <section class="community"><h2>Quienes cuidan el agua</h2><p class="muted">Miembros registrados recientemente.</p>@if (loading()) { <p>Cargando comunidad…</p> }<ul>@for (member of community(); track member.id) { <li><span class="avatar">{{ member.name.charAt(0).toUpperCase() }}</span><span>{{ member.name }}</span></li> }</ul></section>
+    }
+  </main>
+}
+<footer class="site-footer"><span>AguaFix</span><span>El agua es de todos. Cuidarla también.</span></footer>
+@if (creating()) {
+  <div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="report-title"><div class="modal-heading"><div><span class="eyebrow">REPORTE CIUDADANO</span><h2 id="report-title">Reportar una fuga</h2></div><button type="button" class="text-button" (click)="closeCreate()" [disabled]="busy()">Cerrar</button></div><p class="muted">Cuéntanos dónde está y agrega una foto clara.</p>
+    <form #reportForm="ngForm" (ngSubmit)="create()">
+      <label>Dirección de la fuga<input name="address" [(ngModel)]="address" required maxlength="300" placeholder="Calle, número, colonia y referencias" /></label>
+      <label>¿Qué está pasando?<textarea name="description" [(ngModel)]="description" required maxlength="3000" rows="3" placeholder="Describe la fuga y cómo ubicarla"></textarea></label>
+      <div class="form-row"><label>Severidad<select name="reportSeverity" [(ngModel)]="reportSeverity"><option value="low">Baja · goteo</option><option value="medium">Media · flujo constante</option><option value="high">Alta · pérdida abundante</option></select></label><label>Teléfono de contacto<input name="reporterPhone" [(ngModel)]="reporterPhone" type="tel" required pattern="[+0-9 ()-]{7,25}" maxlength="25" placeholder="10 dígitos" /></label></div>
+      <label class="upload">Foto de la fuga <span>JPG, PNG o WebP · máximo 5 MB</span><input type="file" accept="image/jpeg,image/png,image/webp" (change)="selectFile($event)" required />@if (preview) { <img [src]="preview" alt="Vista previa de la foto seleccionada" /> }</label>
+      @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+      <div class="modal-actions"><button type="button" class="button secondary" (click)="closeCreate()" [disabled]="busy()">Cancelar</button><button class="button primary" type="submit" [disabled]="reportForm.invalid || !file || busy()">{{ busy() ? 'Enviando reporte…' : 'Enviar reporte' }}</button></div>
+    </form>
+  </section></div>
+}
